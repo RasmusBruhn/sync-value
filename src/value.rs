@@ -620,15 +620,11 @@ mod tests {
                 writeable: true,
             });
             v.set(TestValue { value: 10 });
-            let result = v.save();
+            v.save().unwrap();
 
             assert_eq!(*storage.borrow(), Some(10));
             match v.value {
                 Value::Initialized(v) => assert_eq!(v.value, 10),
-                _ => assert!(false),
-            }
-            match result {
-                Ok(_) => (),
                 _ => assert!(false),
             }
         }
@@ -641,15 +637,11 @@ mod tests {
                 writeable: true,
             });
             v.set(TestValue { value: 10 });
-            let result = v.save();
+            v.save().unwrap();
 
             assert_eq!(*storage.borrow(), Some(10));
             match v.value {
                 Value::Initialized(v) => assert_eq!(v.value, 10),
-                _ => assert!(false),
-            }
-            match result {
-                Ok(_) => (),
                 _ => assert!(false),
             }
         }
@@ -662,15 +654,11 @@ mod tests {
                 writeable: true,
             });
             v.delete();
-            let result = v.save();
+            v.save().unwrap();
 
             assert_eq!(*storage.borrow(), None);
             match v.value {
                 Value::Uninitialized => (),
-                _ => assert!(false),
-            }
-            match result {
-                Ok(_) => (),
                 _ => assert!(false),
             }
         }
@@ -683,15 +671,11 @@ mod tests {
                 writeable: true,
             });
             v.delete();
-            let result = v.save();
+            v.save().unwrap();
 
             assert_eq!(*storage.borrow(), None);
             match v.value {
                 Value::Uninitialized => (),
-                _ => assert!(false),
-            }
-            match result {
-                Ok(_) => (),
                 _ => assert!(false),
             }
         }
@@ -703,15 +687,11 @@ mod tests {
                 value: storage.clone(),
                 writeable: true,
             });
-            let result = v.save();
+            v.save().unwrap();
 
             assert_eq!(*storage.borrow(), Some(5));
             match v.value {
                 Value::Uninitialized => (),
-                _ => assert!(false),
-            }
-            match result {
-                Ok(_) => (),
                 _ => assert!(false),
             }
         }
@@ -724,15 +704,11 @@ mod tests {
                 writeable: false,
             });
             v.delete();
-            let result = v.save();
+            v.save().unwrap_err();
 
             assert_eq!(*storage.borrow(), Some(5));
             match v.value {
                 Value::Deleted => (),
-                _ => assert!(false),
-            }
-            match result {
-                Err(_) => (),
                 _ => assert!(false),
             }
         }
