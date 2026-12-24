@@ -1,20 +1,24 @@
 use crate::SyncType;
-use std::{fmt::Display, fs, path::PathBuf, str::FromStr};
+use std::{fs, path::PathBuf};
 
 /// Defines a type which can be read from and writen to a file
-pub trait SyncFileType: Sized + FromStr + ToString
-where
-    Self::Err: Display,
-{
+pub trait SyncFileType: Sized {
+    /// Converts the object to bytes which can be reconverted back into the
+    /// object
+    fn to_bytes(&self) -> Vec<u8>;
+
+    /// Converts raw bytes into the object
+    ///
+    /// # Parameters
+    ///
+    /// bytes: The raw bytes to use
+    fn from_bytes(bytes: &[u8]) -> std::result::Result<Self, String>;
 }
 
-impl<T: SyncFileType> SyncType<PathBuf> for T
-where
-    T::Err: Display,
-{
+impl<T: SyncFileType> SyncType<PathBuf> for T {
     fn read(sync_id: &PathBuf) -> std::result::Result<Self, String> {
-        // Attempt to read file to string
-        let content = match fs::read_to_string(&sync_id) {
+        // Attempt to read file to bytes
+        let content = match fs::read(&sync_id) {
             Ok(v) => v,
             Err(e) => {
                 return Err(format!(
@@ -26,7 +30,7 @@ where
         };
 
         // Parse into value
-        return match content.parse::<T>() {
+        return match T::from_bytes(&content) {
             Ok(v) => Ok(v),
             Err(e) => Err(format!(
                 "Unable to parse file \"{}\": {}",
@@ -38,7 +42,7 @@ where
 
     fn write(&self, sync_id: &PathBuf) -> std::result::Result<(), String> {
         // Convert into file
-        let parsed = self.to_string();
+        let parsed = self.to_bytes();
 
         // Make sure directory exists
         let parent_path = match sync_id.parent() {
@@ -98,7 +102,6 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::num::ParseIntError;
 
     mod read {
         use super::*;
@@ -107,7 +110,7 @@ mod tests {
         fn valid() {
             fs::create_dir_all("test").unwrap();
             let path = PathBuf::from("test/test_file_read_valid.txt");
-            fs::write(&path, "25").unwrap();
+            fs::write(&path, &[25, 0, 0, 0]).unwrap();
             let result = Test::read(&path).unwrap().value;
 
             assert_eq!(result, 25);
@@ -117,7 +120,7 @@ mod tests {
         fn invalid() {
             fs::create_dir_all("test").unwrap();
             let path = PathBuf::from("test/test_file_read_invalid.txt");
-            fs::write(&path, "25e").unwrap();
+            fs::write(&path, &[25, 0, 0, 0, 0]).unwrap();
             Test::read(&path).unwrap_err();
         }
 
@@ -196,21 +199,20 @@ mod tests {
         value: i32,
     }
 
-    impl ToString for Test {
-        fn to_string(&self) -> String {
-            return self.value.to_string();
+    impl SyncFileType for Test {
+        fn to_bytes(&self) -> Vec<u8> {
+            return self.value.to_le_bytes().to_vec();
+        }
+
+        fn from_bytes(bytes: &[u8]) -> std::result::Result<Self, String> {
+            let num_bytes = match bytes.try_into() {
+                Ok(v) => v,
+                Err(e) => return Err(format!("Input bytes has wrong format: {}", e)),
+            };
+
+            let value = i32::from_le_bytes(num_bytes);
+
+            return Ok(Test { value });
         }
     }
-
-    impl FromStr for Test {
-        type Err = ParseIntError;
-
-        fn from_str(s: &str) -> Result<Self, Self::Err> {
-            let value = s.parse::<i32>()?;
-
-            return Ok(Self { value });
-        }
-    }
-
-    impl SyncFileType for Test {}
 }

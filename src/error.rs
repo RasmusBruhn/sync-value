@@ -5,7 +5,7 @@
 /// A specialized `Result` type for operations that can return an `Error`
 pub type Result<T> = std::result::Result<T, Error>;
 
-/// Errors during compilation of expressions
+/// List of all errors
 #[derive(thiserror::Error, Debug, Clone, PartialEq)]
 pub enum Error {
     /// No error
