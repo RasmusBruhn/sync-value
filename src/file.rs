@@ -1,51 +1,81 @@
+//!
+//! This file implements the SyncFileType trait which implements the SyncType
+//! traits for saving to and reading from files
+//!
+
 use crate::SyncType;
-use std::{fs, path::PathBuf};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
+
+/// Defines a sync id for a file
+pub trait FileSyncID {
+    /// Extracts the path from the sync id
+    fn get_path(&self) -> &Path;
+}
+
+impl FileSyncID for PathBuf {
+    fn get_path(&self) -> &Path {
+        return &self;
+    }
+}
 
 /// Defines a type which can be read from and writen to a file
-pub trait SyncFileType: Sized {
+pub trait SyncFileType<S: FileSyncID = PathBuf>: Sized {
     /// Converts the object to bytes which can be reconverted back into the
     /// object
-    fn to_bytes(&self) -> Vec<u8>;
+    ///
+    /// # Parameters
+    ///
+    /// sync_id: The sync id for the object
+    fn to_bytes(&self, sync_id: &S) -> std::result::Result<Vec<u8>, String>;
 
     /// Converts raw bytes into the object
     ///
     /// # Parameters
     ///
     /// bytes: The raw bytes to use
-    fn from_bytes(bytes: &[u8]) -> std::result::Result<Self, String>;
+    ///
+    /// sync_id: The sync id for the object
+    fn from_bytes(bytes: &[u8], sync_id: &S) -> std::result::Result<Self, String>;
 }
 
-impl<T: SyncFileType> SyncType<PathBuf> for T {
-    fn read(sync_id: &PathBuf) -> std::result::Result<Self, String> {
+impl<S: FileSyncID, T: SyncFileType<S>> SyncType<S> for T {
+    fn read(sync_id: &S) -> std::result::Result<Self, String> {
+        let path = sync_id.get_path();
+
         // Attempt to read file to bytes
-        let content = match fs::read(&sync_id) {
+        let content = match fs::read(path) {
             Ok(v) => v,
             Err(e) => {
                 return Err(format!(
                     "Unable to read file \"{}\": {}",
-                    sync_id.to_string_lossy(),
+                    path.to_string_lossy(),
                     e
                 ));
             }
         };
 
         // Parse into value
-        return match T::from_bytes(&content) {
+        return match T::from_bytes(&content, sync_id) {
             Ok(v) => Ok(v),
             Err(e) => Err(format!(
                 "Unable to parse file \"{}\": {}",
-                sync_id.to_string_lossy(),
+                path.to_string_lossy(),
                 e
             )),
         };
     }
 
-    fn write(&self, sync_id: &PathBuf) -> std::result::Result<(), String> {
+    fn write(&self, sync_id: &S) -> std::result::Result<(), String> {
+        let path = sync_id.get_path();
+
         // Convert into file
-        let parsed = self.to_bytes();
+        let parsed = self.to_bytes(sync_id)?;
 
         // Make sure directory exists
-        let parent_path = match sync_id.parent() {
+        let parent_path = match path.parent() {
             Some(v) => v,
             None => return Err(format!("Invalid path")),
         };
@@ -58,10 +88,10 @@ impl<T: SyncFileType> SyncType<PathBuf> for T {
         }
 
         // Save to file
-        if let Err(e) = fs::write(sync_id, parsed) {
+        if let Err(e) = fs::write(path, parsed) {
             return Err(format!(
                 "Unable to write file \"{}\": {}",
-                sync_id.to_string_lossy(),
+                path.to_string_lossy(),
                 e
             ));
         }
@@ -69,9 +99,11 @@ impl<T: SyncFileType> SyncType<PathBuf> for T {
         return Ok(());
     }
 
-    fn delete(sync_id: &PathBuf) -> std::result::Result<(), String> {
+    fn delete(sync_id: &S) -> std::result::Result<(), String> {
+        let path = sync_id.get_path();
+
         // Make sure it exists
-        match fs::exists(sync_id) {
+        match fs::exists(path) {
             Ok(v) => {
                 if !v {
                     return Ok(());
@@ -80,17 +112,17 @@ impl<T: SyncFileType> SyncType<PathBuf> for T {
             Err(e) => {
                 return Err(format!(
                     "Unable to verify existence of file \"{}\": {}",
-                    sync_id.to_string_lossy(),
+                    path.to_string_lossy(),
                     e
                 ));
             }
         }
 
         // Delete file
-        if let Err(e) = fs::remove_file(sync_id) {
+        if let Err(e) = fs::remove_file(path) {
             return Err(format!(
                 "Unable to delete file \"{}\": {}",
-                sync_id.to_string_lossy(),
+                path.to_string_lossy(),
                 e
             ));
         }
@@ -200,11 +232,11 @@ mod tests {
     }
 
     impl SyncFileType for Test {
-        fn to_bytes(&self) -> Vec<u8> {
-            return self.value.to_le_bytes().to_vec();
+        fn to_bytes(&self, _sync_id: &PathBuf) -> std::result::Result<Vec<u8>, String> {
+            return Ok(self.value.to_le_bytes().to_vec());
         }
 
-        fn from_bytes(bytes: &[u8]) -> std::result::Result<Self, String> {
+        fn from_bytes(bytes: &[u8], _sync_id: &PathBuf) -> std::result::Result<Self, String> {
             let num_bytes = match bytes.try_into() {
                 Ok(v) => v,
                 Err(e) => return Err(format!("Input bytes has wrong format: {}", e)),

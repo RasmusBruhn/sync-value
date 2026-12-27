@@ -1,3 +1,8 @@
+//!
+//! This file implements the SyncType trait and SyncValue struct which
+//! implements synchronization with a generic storage
+//! 
+
 use crate::{Error, Result};
 use std::{fmt::Debug, mem};
 
