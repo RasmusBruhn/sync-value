@@ -122,7 +122,7 @@ mod tests {
         #[test]
         fn valid() {
             fs::create_dir_all("test").unwrap();
-            let path = PathBuf::from("test/test_crypt_roundtrip_valid.txt");
+            let path = PathBuf::from("test/test_crypt_roundtrip_valid.bin");
             let crypt1 = Rc::new(PersistCrypt::from_str("Password", &[]));
             let sync_id1 = CryptFileID::new(path.clone(), crypt1);
             let input = Test { value: 25 };
@@ -138,7 +138,7 @@ mod tests {
         #[test]
         fn invalid() {
             fs::create_dir_all("test").unwrap();
-            let path = PathBuf::from("test/test_crypt_roundtrip_invalid.txt");
+            let path = PathBuf::from("test/test_crypt_roundtrip_invalid.bin");
             let crypt1 = Rc::new(PersistCrypt::from_str("Password", &[]));
             let sync_id1 = CryptFileID::new(path.clone(), crypt1);
             let input = Test { value: 25 };

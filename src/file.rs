@@ -141,7 +141,7 @@ mod tests {
         #[test]
         fn valid() {
             fs::create_dir_all("test").unwrap();
-            let path = PathBuf::from("test/test_file_read_valid.txt");
+            let path = PathBuf::from("test/test_file_read_valid.bin");
             fs::write(&path, &[25, 0, 0, 0]).unwrap();
             let result = Test::read(&path).unwrap().value;
 
@@ -151,7 +151,7 @@ mod tests {
         #[test]
         fn invalid() {
             fs::create_dir_all("test").unwrap();
-            let path = PathBuf::from("test/test_file_read_invalid.txt");
+            let path = PathBuf::from("test/test_file_read_invalid.bin");
             fs::write(&path, &[25, 0, 0, 0, 0]).unwrap();
             Test::read(&path).unwrap_err();
         }
@@ -159,7 +159,7 @@ mod tests {
         #[test]
         fn not_exist() {
             fs::create_dir_all("test").unwrap();
-            let path = PathBuf::from("test/test_file_read_not_exist.txt");
+            let path = PathBuf::from("test/test_file_read_not_exist.bin");
             Test::read(&path).unwrap_err();
         }
     }
@@ -170,7 +170,7 @@ mod tests {
         #[test]
         fn valid() {
             fs::create_dir_all("test").unwrap();
-            let path = PathBuf::from("test/test_file_write_valid.txt");
+            let path = PathBuf::from("test/test_file_write_valid.bin");
             let test = Test { value: 25 };
             test.write(&path).unwrap();
         }
@@ -178,7 +178,7 @@ mod tests {
         #[test]
         fn dir() {
             fs::create_dir_all("test").unwrap();
-            let path = PathBuf::from("test/test_file_write_dir/test.txt");
+            let path = PathBuf::from("test/test_file_write_dir/test.bin");
             let test = Test { value: 25 };
             test.write(&path).unwrap();
         }
@@ -186,7 +186,7 @@ mod tests {
         #[test]
         fn invalid_file() {
             fs::create_dir_all("test").unwrap();
-            let path = PathBuf::from("test/test_file_write_invalid?file.txt");
+            let path = PathBuf::from("test/test_file_write_invalid?file.bin");
             let test = Test { value: 25 };
             test.write(&path).unwrap_err();
         }
@@ -194,7 +194,7 @@ mod tests {
         #[test]
         fn invalid_dir() {
             fs::create_dir_all("test").unwrap();
-            let path = PathBuf::from("test/test_file_write_invalid?dir/test.txt");
+            let path = PathBuf::from("test/test_file_write_invalid?dir/test.bin");
             let test = Test { value: 25 };
             test.write(&path).unwrap_err();
         }
@@ -206,7 +206,7 @@ mod tests {
         #[test]
         fn valid() {
             fs::create_dir_all("test").unwrap();
-            let path = PathBuf::from("test/test_file_delete_valid.txt");
+            let path = PathBuf::from("test/test_file_delete_valid.bin");
             fs::write(&path, "25").unwrap();
             Test::delete(&path).unwrap();
         }
@@ -214,14 +214,14 @@ mod tests {
         #[test]
         fn invalid() {
             fs::create_dir_all("test").unwrap();
-            let path = PathBuf::from("test/test_file_delete?invalid.txt");
+            let path = PathBuf::from("test/test_file_delete?invalid.bin");
             Test::delete(&path).unwrap_err();
         }
 
         #[test]
         fn not_exist() {
             fs::create_dir_all("test").unwrap();
-            let path = PathBuf::from("test/test_file_delete_not_exist.txt");
+            let path = PathBuf::from("test/test_file_delete_not_exist.bin");
             Test::delete(&path).unwrap();
         }
     }

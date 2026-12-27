@@ -1,7 +1,4 @@
-//!
-//! This library contains the SyncValue struct which allows managing values
-//! while also synchronizing them with some storage like a file.
-//!
+#![doc = include_str!("../README.md")]
 
 mod crypt;
 mod error;
