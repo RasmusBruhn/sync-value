@@ -84,3 +84,9 @@ let output = Test::read(&sync_id).unwrap();
 
 assert_eq!(input, output);
 ```
+
+## Changelog
+
+### Version 0.1.1
+
+- Updated dependencies
