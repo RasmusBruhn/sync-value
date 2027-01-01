@@ -1,7 +1,7 @@
 //!
 //! This file implements the SyncType trait and SyncValue struct which
 //! implements synchronization with a generic storage
-//! 
+//!
 
 use crate::{Error, Result};
 use std::{fmt::Debug, mem};
@@ -53,6 +53,51 @@ impl<S: Debug, T: Debug + SyncType<S>> SyncValue<S, T> {
         let value = Value::Uninitialized;
 
         return Self { value, sync_id };
+    }
+
+    /// Constructs a new modified sync value
+    ///
+    /// # Parameters
+    ///
+    /// sync_id: The data required for identifying the object in storage, like a
+    /// path for file storage
+    ///
+    /// value: The initial value to set
+    pub fn from_value(sync_id: S, value: T) -> Self {
+        return Self {
+            value: Value::Modified(value),
+            sync_id,
+        };
+    }
+
+    /// Consumes the sync value to extract the sync id and stored value, returns
+    /// None value if it is not set and cannot be retrieved from storage
+    pub fn unpack(mut self) -> (S, Option<T>) {
+        self.initialize();
+
+        let value = match self.value {
+            Value::Uninitialized | Value::Deleted => None,
+            Value::Initialized(v) | Value::Modified(v) => Some(v),
+        };
+
+        return (self.sync_id, value);
+    }
+
+    /// Consumes the sync value to extract the sync id and the stored value,
+    /// returns default value if it is not set and cannot be retrieved from
+    /// storage
+    pub fn unpack_or_default(mut self) -> (S, T)
+    where
+        T: Default,
+    {
+        self.initialize_or_default();
+
+        let value = match self.value {
+            Value::Uninitialized | Value::Deleted => panic!("This cannot happen"),
+            Value::Initialized(v) | Value::Modified(v) => v,
+        };
+
+        return (self.sync_id, value);
     }
 
     /// Retrieves the stored value, loading from storage if needed, returns None
@@ -241,6 +286,128 @@ mod tests {
                 Value::Uninitialized => (),
                 _ => assert!(false),
             }
+        }
+    }
+
+    mod from_value {
+        use super::*;
+
+        #[test]
+        fn value() {
+            let storage = Rc::new(RefCell::new(Some(5)));
+            let v = TestSyncValue::from_value(
+                TestStorage {
+                    value: storage.clone(),
+                    writeable: true,
+                },
+                TestValue { value: 10 },
+            );
+
+            assert_eq!(*storage.borrow(), Some(5));
+            match v.value {
+                Value::Modified(v) => assert_eq!(v.value, 10),
+                _ => assert!(false),
+            }
+        }
+    }
+
+    mod unpack {
+        use super::*;
+
+        #[test]
+        fn none() {
+            let storage = Rc::new(RefCell::new(None));
+            let v = TestSyncValue::new(TestStorage {
+                value: storage.clone(),
+                writeable: true,
+            });
+            let (result_s, result_v) = v.unpack();
+            let result_v = result_v.map(|v| v.value);
+
+            assert_eq!(*storage.borrow(), None);
+            assert_eq!(storage.as_ptr(), result_s.value.as_ptr());
+            assert_eq!(result_v, None);
+        }
+
+        #[test]
+        fn some() {
+            let storage = Rc::new(RefCell::new(Some(5)));
+            let v = TestSyncValue::new(TestStorage {
+                value: storage.clone(),
+                writeable: true,
+            });
+            let (result_s, result_v) = v.unpack();
+            let result_v = result_v.map(|v| v.value);
+
+            assert_eq!(*storage.borrow(), Some(5));
+            assert_eq!(storage.as_ptr(), result_s.value.as_ptr());
+            assert_eq!(result_v, Some(5));
+        }
+
+        #[test]
+        fn set() {
+            let storage = Rc::new(RefCell::new(Some(5)));
+            let mut v = TestSyncValue::new(TestStorage {
+                value: storage.clone(),
+                writeable: true,
+            });
+            v.set(TestValue { value: 10 });
+            let (result_s, result_v) = v.unpack();
+            let result_v = result_v.map(|v| v.value);
+
+            assert_eq!(*storage.borrow(), Some(5));
+            assert_eq!(storage.as_ptr(), result_s.value.as_ptr());
+            assert_eq!(result_v, Some(10));
+        }
+    }
+
+    mod unpack_or_default {
+        use super::*;
+
+        #[test]
+        fn none() {
+            let storage = Rc::new(RefCell::new(None));
+            let v = TestSyncValue::new(TestStorage {
+                value: storage.clone(),
+                writeable: true,
+            });
+            let (result_s, result_v) = v.unpack_or_default();
+            let result_v = result_v.value;
+
+            assert_eq!(*storage.borrow(), None);
+            assert_eq!(storage.as_ptr(), result_s.value.as_ptr());
+            assert_eq!(result_v, 0);
+        }
+
+        #[test]
+        fn some() {
+            let storage = Rc::new(RefCell::new(Some(5)));
+            let v = TestSyncValue::new(TestStorage {
+                value: storage.clone(),
+                writeable: true,
+            });
+            let (result_s, result_v) = v.unpack_or_default();
+            let result_v = result_v.value;
+
+            assert_eq!(*storage.borrow(), Some(5));
+            assert_eq!(storage.as_ptr(), result_s.value.as_ptr());
+            assert_eq!(result_v, 5);
+        }
+
+        #[test]
+        fn set() {
+            let storage = Rc::new(RefCell::new(Some(5)));
+            let mut v = TestSyncValue::new(TestStorage {
+                value: storage.clone(),
+                writeable: true,
+            });
+            v.set(TestValue { value: 10 });
+            let (result_s, result_v) = v.unpack_or_default();
+            let result_v = result_v.value;
+
+            assert_eq!(*storage.borrow(), Some(5));
+            assert_eq!(storage.as_ptr(), result_s.value.as_ptr());
+            assert_eq!(result_v, 10);
         }
     }
 
