@@ -84,3 +84,12 @@ let output = Test::read(&sync_id).unwrap();
 
 assert_eq!(input, output);
 ```
+
+## Changelog
+
+### Version 0.2.0
+
+- Updated dependencies
+- Added methods 'unpack' and 'unpack_or_default' for 'SyncValue' to extract the
+  values from the sync value
+- Added method 'from_value' for 'SyncValue' to construct it with an initial value

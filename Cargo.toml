@@ -1,11 +1,11 @@
 [package]
 name = "sync-value"
 description = "This package implements a SyncValue which hooks a value up to a storage like a file ensuring that the storage is kept up to date"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/RasmusBruhn/sync-value"
 
 [dependencies]
-thiserror = "2.0.24"
-persist-crypt = "0.1.1"
+thiserror = "^2.0.30"
+persist-crypt = "^0.1.2"

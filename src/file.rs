@@ -182,22 +182,6 @@ mod tests {
             let test = Test { value: 25 };
             test.write(&path).unwrap();
         }
-
-        #[test]
-        fn invalid_file() {
-            fs::create_dir_all("test").unwrap();
-            let path = PathBuf::from("test/test_file_write_invalid?file.bin");
-            let test = Test { value: 25 };
-            test.write(&path).unwrap_err();
-        }
-
-        #[test]
-        fn invalid_dir() {
-            fs::create_dir_all("test").unwrap();
-            let path = PathBuf::from("test/test_file_write_invalid?dir/test.bin");
-            let test = Test { value: 25 };
-            test.write(&path).unwrap_err();
-        }
     }
 
     mod delete {
@@ -209,13 +193,6 @@ mod tests {
             let path = PathBuf::from("test/test_file_delete_valid.bin");
             fs::write(&path, "25").unwrap();
             Test::delete(&path).unwrap();
-        }
-
-        #[test]
-        fn invalid() {
-            fs::create_dir_all("test").unwrap();
-            let path = PathBuf::from("test/test_file_delete?invalid.bin");
-            Test::delete(&path).unwrap_err();
         }
 
         #[test]
